@@ -1,0 +1,100 @@
+{
+  "$schema": "./dr-config.schema.json",
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "primary": {
+    "location": "eastus2",
+    "resourceGroups": {
+      "compute": "rg-prod-compute-eus2",
+      "network": "rg-prod-network-eus2",
+      "snapshots": "rg-prod-snapshots-eus2"
+    },
+    "appGateways": [
+      {
+        "name": "appgw-prod-eus2",
+        "resourceGroup": "rg-prod-network-eus2"
+      }
+    ]
+  },
+  "secondary": {
+    "location": "centralus",
+    "resourceGroups": {
+      "compute": "rg-dr-compute-cus",
+      "network": "rg-dr-network-cus",
+      "snapshots": "rg-dr-snapshots-cus"
+    },
+    "vnet": {
+      "name": "vnet-dr-cus",
+      "addressSpace": "10.50.0.0/16",
+      "subnets": {
+        "workload": { "name": "snet-workload", "prefix": "10.50.1.0/24" },
+        "appgw":    { "name": "snet-appgw",    "prefix": "10.50.2.0/24" },
+        "drTest":   { "name": "snet-drtest",   "prefix": "10.50.250.0/24" }
+      }
+    },
+    "appGateway": {
+      "name": "appgw-dr-cus",
+      "sku": "Standard_v2",
+      "minCapacity": 2,
+      "maxCapacity": 10,
+      "publicIpName": "pip-appgw-dr-cus",
+      "keyVaultName": "kv-dr-cus",
+      "tlsCertSecretName": "wildcard-contoso-com"
+    },
+    "frontDoor": {
+      "profileName": "afd-contoso",
+      "endpointName": "contoso",
+      "primaryOriginPriority": 1,
+      "secondaryOriginPriority": 2,
+      "secondaryOriginEnabledInSteadyState": false
+    }
+  },
+  "managedIdentity": {
+    "name": "id-dr-orchestrator",
+    "resourceGroup": "rg-dr-mgmt-cus"
+  },
+  "vms": [
+    {
+      "name": "vm-app-01",
+      "resourceGroup": "rg-prod-compute-eus2",
+      "size": "Standard_D4s_v5",
+      "zone": "1",
+      "os": "Windows",
+      "osDisk":   { "name": "vm-app-01-os",   "sku": "Premium_ZRS" },
+      "dataDisks": [
+        { "name": "vm-app-01-data-01", "sku": "Premium_ZRS", "lun": 0 }
+      ],
+      "appGatewayBackendPool": "bep-app",
+      "tags": { "app": "contoso-web", "tier": "app" }
+    },
+    {
+      "name": "vm-db-01",
+      "resourceGroup": "rg-prod-compute-eus2",
+      "size": "Standard_E4s_v5",
+      "zone": "2",
+      "os": "Linux",
+      "osDisk":   { "name": "vm-db-01-os",   "sku": "Premium_ZRS" },
+      "dataDisks": [
+        { "name": "vm-db-01-data-01", "sku": "Premium_ZRS", "lun": 0 }
+      ],
+      "appGatewayBackendPool": "bep-app",
+      "tags": { "app": "contoso-db", "tier": "data" }
+    }
+  ],
+  "snapshotPolicy": {
+    "incremental": true,
+    "retainCopiesInSecondary": 4,
+    "secondarySnapshotSku": "Standard_LRS",
+    "parallelism": 8
+  },
+  "drTest": {
+    "vmNamePrefix": "drtest-",
+    "vmSize": "Standard_D2s_v5",
+    "useIsolatedSubnet": true,
+    "createPublicIps": false,
+    "autoDeleteAfterHours": 8
+  },
+  "logging": {
+    "logDirectory": "./logs",
+    "workspaceResourceId": null
+  }
+}

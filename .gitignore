@@ -1,0 +1,15 @@
+# Logs
+logs/
+*.log
+
+# Local config (contains subscriptionId — don't commit)
+config/dr-config.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# PowerShell
+*.ps1xml.bak
